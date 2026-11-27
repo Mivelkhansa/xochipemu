@@ -120,6 +120,9 @@ pub const ChipState = struct {
             (@as(u16, self.memory[self.pc]) << 8) |
             self.memory[self.pc +% 1];
 
+        // uncomment to debug
+        //std.debug.print("opcode: {X}, pc: {X}\n", .{ opcode, self.pc });
+
         // Advance PC
         self.pc +%= 2;
 

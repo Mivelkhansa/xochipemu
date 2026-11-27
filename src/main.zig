@@ -65,7 +65,11 @@ pub fn main(init: std.process.Init) !void {
             switch (ev.type) {
                 sdl3.SDL_EVENT_QUIT => chip.isRunning = false,
                 sdl3.SDL_EVENT_KEY_DOWN => {
-                    if (keyMap.mapKey(ev.key.scancode)) |k| chip.keys[k] = true;
+                    if (ev.key.scancode == sdl3.SDL_SCANCODE_TAB) {
+                        render.nextPalette();
+                    } else if (keyMap.mapKey(ev.key.scancode)) |k| {
+                        chip.keys[k] = true;
+                    }
                 },
                 sdl3.SDL_EVENT_KEY_UP => {
                     if (keyMap.mapKey(ev.key.scancode)) |k| chip.keys[k] = false;

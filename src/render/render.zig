@@ -6,8 +6,20 @@ pub const Render = struct {
     pub const width: usize = 128;
     pub const height: usize = 64;
 
-    pixelColor: u32 = 0xA0C080FF,
-    backgroundColor: u32 = 0x101810FF,
+    pub const Palettes = [_][4]u32{
+        // 0: Octo Classic (Dark Brown / Tan / Gold / Cream) - RGBA8888
+        .{ 0x2B201EFF, 0x996600FF, 0xFFCC00FF, 0xFFFFCCFF },
+        // 1: Classic LCD Green
+        .{ 0x101810FF, 0xA0C080FF, 0x56784AFF, 0xC8F0D8FF },
+        // 2: High-Contrast Grayscale
+        .{ 0x121212FF, 0xEAEAEAFF, 0x7A7A7AFF, 0xFFFFFFFF },
+        // 3: Octoma / Arcade Blue-Yellow-Red
+        .{ 0x0A0A1AFF, 0xFFD800FF, 0x2850E8FF, 0xE82828FF },
+        // 4: Cyberpunk / Neon
+        .{ 0x140C24FF, 0x00F0FFFF, 0xFF007FFF, 0xFFFFFFFF },
+    };
+
+    palette_idx: usize = 0,
 
     window: *sdl3.SDL_Window,
     renderer: *sdl3.SDL_Renderer,
@@ -67,13 +79,12 @@ pub const Render = struct {
         sdl3.SDL_DestroyWindow(self.window);
     }
 
+    pub fn nextPalette(self: *Render) void {
+        self.palette_idx = (self.palette_idx + 1) % Palettes.len;
+    }
+
     pub fn draw(self: *Render, chips: chip.ChipState) void {
-        const palette = [4]u32{
-            self.backgroundColor, // 0: Background (0b00)
-            self.pixelColor, // 1: Plane 0 (0b01)
-            0xFF4A7856, // 2: Plane 1 (0b10)
-            0xFFD8F0C8, // 3: Both planes overlap (0b11)
-        };
+        const palette = Palettes[self.palette_idx];
 
         if (chips.isHighRes) {
             for (0..width * height) |i| {
