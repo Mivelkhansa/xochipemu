@@ -31,12 +31,42 @@ pub fn main(init: std.process.Init) !void {
 
     const args = try init.minimal.args.toSlice(arena);
     if (args.len < 2) {
-        std.log.err("Usage: chip8emu <rom>", .{});
+        std.log.err("Usage: chip8emu <rom> [--speed <cycles>]", .{});
         return;
     }
 
-    const rom_path = args[1];
-    const loaded_rom = try load_rom(init.io, rom_path, arena);
+    var rom_path: ?[]const u8 = null;
+    var cycles_per_frame: usize = 30;
+
+    var i: usize = 1;
+    while (i < args.len) : (i += 1) {
+        if (std.mem.eql(u8, args[i], "--speed")) {
+            if (i + 1 >= args.len) {
+                std.log.err("--speed requires a value", .{});
+                return;
+            }
+
+            cycles_per_frame = try std.fmt.parseInt(usize, args[i + 1], 10);
+            i += 1;
+        } else if (rom_path == null) {
+            rom_path = args[i];
+        } else {
+            std.log.err("Unknown argument: {s}", .{args[i]});
+            return;
+        }
+    }
+
+    const path = rom_path orelse {
+        std.log.err("Missing ROM path", .{});
+        return;
+    };
+
+    if (cycles_per_frame == 0) {
+        std.log.err("Speed must be greater than zero", .{});
+        return;
+    }
+
+    const loaded_rom = try load_rom(init.io, path, arena);
 
     var rng: std.Random.IoSource = .{ .io = init.io };
     var chip = processor.ChipState{
@@ -72,14 +102,15 @@ pub fn main(init: std.process.Init) !void {
                     }
                 },
                 sdl3.SDL_EVENT_KEY_UP => {
-                    if (keyMap.mapKey(ev.key.scancode)) |k| chip.keys[k] = false;
+                    if (keyMap.mapKey(ev.key.scancode)) |k| {
+                        chip.keys[k] = false;
+                    }
                 },
                 else => {},
             }
         }
-        const start = Io.Timestamp.now(init.io, .awake);
 
-        const cycles_per_frame: usize = if (chip.isHighRes) 1000 else 100;
+        const start = Io.Timestamp.now(init.io, .awake);
 
         for (0..cycles_per_frame) |_| {
             try chip.cycle();
@@ -90,9 +121,14 @@ pub fn main(init: std.process.Init) !void {
         render.draw(chip);
         audio.update(&chip);
 
-        const elapsed_ns = Io.Timestamp.now(init.io, .awake).nanoseconds - start.nanoseconds;
+        const elapsed_ns =
+            Io.Timestamp.now(init.io, .awake).nanoseconds - start.nanoseconds;
+
         if (elapsed_ns < frame_duration_ns) {
-            try init.io.sleep(.{ .nanoseconds = frame_duration_ns - elapsed_ns }, .awake);
+            try init.io.sleep(
+                .{ .nanoseconds = frame_duration_ns - elapsed_ns },
+                .awake,
+            );
         }
     }
 }
