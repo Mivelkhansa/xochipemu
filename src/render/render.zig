@@ -25,6 +25,7 @@ pub const Render = struct {
     renderer: *sdl3.SDL_Renderer,
     texture: *sdl3.SDL_Texture,
     pixels: [width * height]u32 = @splat(0x000000FF),
+    FullscreenTogle: bool = false,
 
     pub fn init() !Render {
         const window = sdl3.SDL_CreateWindow(
@@ -81,6 +82,23 @@ pub const Render = struct {
 
     pub fn nextPalette(self: *Render) void {
         self.palette_idx = (self.palette_idx + 1) % Palettes.len;
+    }
+
+    pub fn setFullscreen(self: *Render) void {
+        _ = sdl3.SDL_SetWindowFullscreen(self.window, true);
+    }
+
+    pub fn setWindowed(self: *Render) void {
+        _ = sdl3.SDL_SetWindowFullscreen(self.window, false);
+    }
+
+    pub fn toggleFullscreen(self: *Render) void {
+        if (self.FullscreenTogle) {
+            self.setFullscreen();
+        } else {
+            self.setWindowed();
+        }
+        self.FullscreenTogle = !self.FullscreenTogle;
     }
 
     pub fn draw(self: *Render, chips: chip.ChipState) void {

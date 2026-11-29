@@ -99,6 +99,8 @@ pub fn main(init: std.process.Init) !void {
                         render.nextPalette();
                     } else if (keyMap.mapKey(ev.key.scancode)) |k| {
                         chip.keys[k] = true;
+                    } else if (ev.key.scancode == sdl3.SDL_SCANCODE_F11) {
+                        render.toggleFullscreen();
                     }
                 },
                 sdl3.SDL_EVENT_KEY_UP => {
@@ -106,6 +108,7 @@ pub fn main(init: std.process.Init) !void {
                         chip.keys[k] = false;
                     }
                 },
+
                 else => {},
             }
         }
