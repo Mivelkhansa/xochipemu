@@ -29,7 +29,7 @@ pub const Render = struct {
 
     pub fn init() !Render {
         const window = sdl3.SDL_CreateWindow(
-            "CHIP-8",
+            "XOCHIPEMU",
             1024, // 64 * 16 (exact 2:1 ratio)
             512, // 32 * 16
             sdl3.SDL_WINDOW_RESIZABLE,
