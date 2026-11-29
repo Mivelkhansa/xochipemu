@@ -90,17 +90,29 @@ pub fn main(init: std.process.Init) !void {
 
     var ev: sdl3.SDL_Event = undefined;
 
+    var paused: bool = false;
+
     while (chip.isRunning) {
         while (sdl3.SDL_PollEvent(&ev)) {
             switch (ev.type) {
                 sdl3.SDL_EVENT_QUIT => chip.isRunning = false,
                 sdl3.SDL_EVENT_KEY_DOWN => {
-                    if (ev.key.scancode == sdl3.SDL_SCANCODE_TAB) {
-                        render.nextPalette();
-                    } else if (keyMap.mapKey(ev.key.scancode)) |k| {
+                    if (keyMap.mapKey(ev.key.scancode)) |k| {
                         chip.keys[k] = true;
-                    } else if (ev.key.scancode == sdl3.SDL_SCANCODE_F11) {
-                        render.toggleFullscreen();
+                    }
+                    if (!ev.key.repeat) {
+                        if (ev.key.scancode == sdl3.SDL_SCANCODE_TAB) {
+                            render.nextPalette();
+                        } else if (ev.key.scancode == sdl3.SDL_SCANCODE_F11) {
+                            render.toggleFullscreen();
+                        } else if (ev.key.scancode == sdl3.SDL_SCANCODE_ESCAPE) {
+                            chip.isRunning = false;
+                        }
+                        if (paused) {
+                            paused = false;
+                        } else if (ev.key.scancode == sdl3.SDL_SCANCODE_SPACE) {
+                            paused = true;
+                        }
                     }
                 },
                 sdl3.SDL_EVENT_KEY_UP => {
@@ -112,6 +124,8 @@ pub fn main(init: std.process.Init) !void {
                 else => {},
             }
         }
+
+        if (paused) continue;
 
         const start = Io.Timestamp.now(init.io, .awake);
 
